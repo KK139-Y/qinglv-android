@@ -1,0 +1,17 @@
+# build outputs / intermediates
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# signing secrets: kept local only, never committed
+qinglv.keystore
+keystore.pass
+*.keystore
+*.jks
+
+# misc
+*.idsig
+.DS_Store
+Thumbs.db

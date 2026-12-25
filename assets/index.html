@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F6F7" />
+  <title>轻旅</title>
+  <style>
+    :root {
+      --bg: #F6F6F7;
+      --card: #FFFFFF;
+      --content: #EFEFF1;
+      --border: #E4E4E7;
+      --ink: #111111;
+      --muted: #71717A;
+      --primary: #3F3F46;
+      --primary-fg: #FFFFFF;
+      --accent: #E86F2C;
+      --accent-soft: #FFF4ED;
+      --danger: #DC2626;
+      --success: #16A34A;
+      --c1: #E86F2C;
+      --c2: #3F3F46;
+      --c3: #71717A;
+      --c4: #A1A1AA;
+      --c5: #D4D4D8;
+      --c6: #E4E4E7;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --glass: rgba(255, 255, 255, 0.9);
+      --toast: rgba(255, 255, 255, 0.96);
+      --bg-fade: rgba(246, 246, 247, 0);
+    }
+
+    /* 深色模式：JS 跟随系统给 <html> 加 .theme-dark */
+    :root.theme-dark {
+      --bg: #121214;
+      --card: #1C1C20;
+      --content: #27272B;
+      --border: #36363C;
+      --ink: #F4F4F5;
+      --muted: #A1A1AA;
+      --primary: #E4E4E7;
+      --primary-fg: #18181B;
+      --accent: #F08A4B;
+      --accent-soft: rgba(240, 138, 75, 0.16);
+      --danger: #EF4444;
+      --success: #4ADE80;
+      --c1: #F08A4B;
+      --c2: #D4D4D8;
+      --c3: #A1A1AA;
+      --c4: #71717A;
+      --c5: #52525B;
+      --c6: #3F3F46;
+      --glass: rgba(28, 28, 32, 0.88);
+      --toast: rgba(28, 28, 32, 0.96);
+      --bg-fade: rgba(18, 18, 20, 0);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, select, textarea { user-select: text; font-family: inherit; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "MiSans", "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px; overflow: hidden;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hidden { display: none !important; }
+
+    #app {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      padding-top: var(--safe-top); background: var(--bg);
+    }
+    #screen {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 12px 16px calc(108px + var(--safe-bottom));
+    }
+    .bottom-fade {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      height: calc(88px + var(--safe-bottom));
+      background: linear-gradient(180deg, var(--bg-fade) 0%, var(--bg) 76%);
+      pointer-events: none; z-index: 10;
+    }
+
+    .surface-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; box-shadow: 0 4px 20px -12px rgba(0, 0, 0, 0.08);
+    }
+    .press {
+      transition: transform 0.2s cubic-bezier(0.34, 1.5, 0.64, 1), background-color 0.16s ease, opacity 0.16s ease;
+    }
+    .press:active { transform: scale(0.95); }
+
+    @keyframes softRise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .soft-rise { animation: softRise 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+    .list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .page-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+    .page-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .icon-action-btn {
+      width: 44px; height: 44px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--card); color: var(--ink);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .empty-wrap {
+      min-height: calc(100% - 88px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px 20px;
+    }
+    .empty-icon {
+      width: 96px; height: 96px; border-radius: 26px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--primary);
+      box-shadow: 0 8px 24px -16px rgba(0,0,0,0.12); margin-bottom: 18px;
+    }
+    .empty-title { font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+    .empty-desc { font-size: 15px; color: var(--muted); line-height: 1.55; max-width: 260px; }
+
+    #list-cta-wrap {
+      position: fixed; left: 0; right: 0; bottom: calc(20px + var(--safe-bottom));
+      z-index: 20; display: flex; justify-content: center; pointer-events: none;
+    }
+    .cta-new-trip {
+      pointer-events: auto; height: 54px; padding: 0 32px;
+      border-radius: 9999px; background: var(--card); color: var(--ink);
+      border: 1px solid var(--border); font-size: 16px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.16);
+    }
+
+    #trip-dock-wrap {
+      position: fixed; left: 16px; right: 16px; bottom: calc(16px + var(--safe-bottom));
+      z-index: 20; display: flex; align-items: center; gap: 10px;
+    }
+    .dock-glass {
+      position: relative; flex: 1; height: 58px; border-radius: 9999px; padding: 4px;
+      display: flex; align-items: center;
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.18);
+    }
+    .fluid-pill {
+      position: absolute; top: 4px; bottom: 4px; left: 4px;
+      border-radius: 9999px; background: var(--primary);
+      transition: transform 0.34s cubic-bezier(0.32, 1.32, 0.5, 1), width 0.34s cubic-bezier(0.32, 1.32, 0.5, 1);
+      pointer-events: none;
+    }
+    .dock-btn {
+      position: relative; z-index: 1; flex: 1; height: 100%;
+      border: none; background: transparent; border-radius: 9999px;
+      font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      color: var(--muted); transition: color 0.2s ease;
+    }
+    .dock-btn.active { color: var(--primary-fg); }
+    .fab-add {
+      width: 56px; height: 56px; border-radius: 9999px;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1.5px solid rgba(232, 111, 44, 0.36);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 8px 20px -10px rgba(232, 111, 44, 0.35);
+    }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .back-btn {
+      height: 42px; padding: 0 12px 0 4px; margin-left: -4px;
+      border: none; background: transparent; border-radius: 10px;
+      display: inline-flex; align-items: center; gap: 2px;
+      font-size: 15px; font-weight: 600; color: var(--muted);
+    }
+    .back-btn:active { background: var(--content); color: var(--ink); }
+
+    .trip-card { padding: 16px; margin-bottom: 12px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .summary-card { padding: 16px; margin-bottom: 14px; }
+    .big-amount { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+    .progress-track { height: 6px; border-radius: 9999px; background: var(--content); overflow: hidden; margin: 12px 0; }
+    .progress-fill { height: 100%; border-radius: 9999px; transition: width 0.4s ease; }
+    .summary-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: var(--muted);
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    .filter-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
+    .chip {
+      height: 36px; padding: 0 15px; border-radius: 9999px;
+      font-size: 14px; white-space: nowrap; flex-shrink: 0;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); font-weight: 500; }
+
+    .group-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .group-card { overflow: hidden; margin-bottom: 14px; }
+    .rec-row { display: flex; align-items: center; gap: 12px; padding: 15px 14px; border-bottom: 1px solid var(--border); }
+    .rec-row:last-child { border-bottom: none; }
+    .rec-row:active { background: var(--content); }
+    .rec-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--content); color: var(--primary);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .rec-info { flex: 1; min-width: 0; }
+    .rec-title-row { display: flex; align-items: center; gap: 5px; }
+    .rec-title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec-sub { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rec-amount-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+    .rec-amount { font-size: 16px; font-weight: 700; }
+    .rec-cny { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .clip-badge { color: var(--muted); flex-shrink: 0; display: inline-flex; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .mini-stat { padding: 14px; }
+    .mini-stat .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .donut-card { padding: 16px; display: flex; align-items: center; gap: 16px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+    .legend-item:last-child { margin-bottom: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; margin-right: 6px; }
+
+    .aa-card { padding: 22px 16px; text-align: center; margin-bottom: 12px; }
+    .stepper-pill {
+      display: inline-flex; align-items: center; gap: 16px; padding: 4px;
+      border-radius: 9999px; background: var(--content); border: 1px solid var(--border); margin-top: 14px;
+    }
+    .step-btn {
+      width: 40px; height: 40px; border-radius: 9999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--ink);
+      font-size: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 抽屉 */
+    .sheet-mask {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      background: rgba(0, 0, 0, 0.34); transition: opacity 0.22s ease;
+    }
+    .sheet-tap-close { flex: 1; }
+    .sheet-body {
+      background: var(--bg); border-top: 1px solid var(--border);
+      border-radius: 32px 32px 0 0; padding: 12px 16px calc(18px + var(--safe-bottom));
+      box-shadow: 0 -14px 40px -16px rgba(0, 0, 0, 0.22);
+      transition: transform 0.34s cubic-bezier(0.22, 1.12, 0.36, 1);
+      max-height: 90%; overflow-y: auto;
+    }
+    .sheet-closed { opacity: 0; pointer-events: none; }
+    .sheet-closed .sheet-body { transform: translateY(102%); }
+    .drag-bar { width: 40px; height: 4px; border-radius: 9999px; background: var(--border); margin: 0 auto 12px; }
+    .sheet-title { font-size: 19px; font-weight: 700; text-align: center; }
+    .sheet-sub { font-size: 13px; color: var(--muted); text-align: center; margin-top: 4px; }
+    .tpl-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
+    .tpl-btn {
+      height: 38px; padding: 0 14px; border-radius: 9999px;
+      background: var(--card); border: 1px solid var(--border); font-size: 14px; color: var(--ink);
+    }
+
+    .field-input {
+      width: 100%; height: 48px; padding: 0 14px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      font-size: 16px; color: var(--ink); outline: none;
+    }
+    .field-input:focus { border-color: var(--primary); }
+    .draft-box { padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); text-align: center; }
+    .draft-cur-box { padding: 10px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); text-align: left; }
+    .draft-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+    .delete-trip-btn {
+      width: 100%; height: 48px; border-radius: 14px; margin-top: 10px;
+      border: 1px solid rgba(220, 38, 38, 0.35); background: transparent;
+      color: var(--danger); font-size: 15px; font-weight: 600;
+    }
+    .sq-step { width: 40px; height: 40px; border-radius: 10px; border: none; background: var(--content); color: var(--ink); font-size: 20px; }
+    .submit-full {
+      width: 100%; height: 54px; border-radius: 16px; border: none;
+      background: var(--primary); color: var(--primary-fg); font-size: 16px; font-weight: 600; margin-top: 14px;
+    }
+
+    /* 记账抽屉 */
+    .day-select {
+      height: 38px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600; outline: none;
+    }
+    .cats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0; }
+    .cat-btn {
+      height: 70px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; font-size: 15px;
+    }
+    .cat-btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); font-weight: 500; }
+
+    .calc-box { border-radius: 16px; background: var(--card); border: 1px solid var(--border); padding: 14px; margin-bottom: 10px; }
+    .cur-chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+    .cur-chip {
+      height: 40px; padding: 0 13px; border-radius: 9999px; flex-shrink: 0;
+      border: 1.5px solid var(--border); background: var(--content); color: var(--ink);
+      font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .cur-chip small { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .cur-chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .cur-chip.active small { color: var(--primary-fg); opacity: 0.72; }
+    .unit-num { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+    .mod-bar {
+      padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .mod-chip { height: 36px; padding: 0 11px; border-radius: 9px; border: none; background: var(--content); color: var(--muted); font-size: 14px; font-weight: 500; }
+    .mod-chip.active { background: var(--primary); color: var(--primary-fg); }
+    .mod-step { width: 34px; height: 34px; border-radius: 9px; border: none; background: var(--content); color: var(--ink); font-size: 18px; }
+    .preview-bar {
+      padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-size: 13px;
+    }
+
+    .note-row { display: flex; align-items: center; gap: 8px; }
+    .icon-sq-btn {
+      width: 46px; height: 46px; border-radius: 13px;
+      border: 1px solid var(--border); background: var(--card); color: var(--primary);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden;
+    }
+    .icon-sq-btn img { width: 100%; height: 100%; object-fit: cover; }
+    .del-icon-btn { color: var(--danger); }
+    .quick-notes { display: flex; align-items: center; gap: 6px; overflow-x: auto; margin: 8px 0 10px; }
+    .q-chip {
+      height: 34px; padding: 0 12px; border-radius: 9999px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--muted); font-size: 14px; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .key {
+      height: 54px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--card); color: var(--ink); font-size: 22px; font-weight: 600;
+    }
+    .key-fn { background: var(--content); border-color: transparent; color: var(--muted); font-size: 15px; }
+    .key-save {
+      grid-row: span 2; height: auto; border: none;
+      background: var(--accent); color: #FFFFFF;
+      font-size: 18px; font-weight: 700; border-radius: 13px;
+    }
+    .key-save:disabled { background: var(--content); color: var(--muted); }
+
+    /* 设置与备份抽屉 */
+    .rate-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding: 0 2px; }
+    .rate-refresh {
+      height: 40px; padding: 0 18px; border-radius: 9999px; border: none;
+      background: var(--primary); color: var(--primary-fg); font-size: 15px; font-weight: 600; flex-shrink: 0;
+    }
+    .rate-refresh:disabled { background: var(--content); color: var(--muted); }
+    .setting-group { border-radius: 16px; background: var(--card); border: 1px solid var(--border); overflow: hidden; margin-top: 12px; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 15px 14px; border-bottom: 1px solid var(--border); font-size: 15px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-hint { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .setting-btn { width: 100%; border: none; background: transparent; text-align: left; color: var(--ink); }
+    .setting-btn:active { background: var(--content); }
+    .rate-input {
+      width: 100px; height: 38px; padding: 0 8px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg);
+      text-align: right; font-size: 15px; font-weight: 600; color: var(--ink); outline: none;
+    }
+
+    /* 二次确认 & 凭证预览 */
+    .confirm-mask {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.4); padding: 24px; transition: opacity 0.2s ease;
+    }
+    .confirm-box {
+      width: 100%; max-width: 280px; border-radius: 20px; background: var(--card);
+      border: 1px solid var(--border); padding: 20px; text-align: center;
+      box-shadow: 0 18px 46px -16px rgba(0, 0, 0, 0.28);
+      transition: transform 0.24s cubic-bezier(0.32, 1.35, 0.5, 1), opacity 0.2s ease;
+    }
+    .confirm-hidden { opacity: 0; pointer-events: none; }
+    .confirm-hidden .confirm-box { transform: scale(0.92); opacity: 0; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .btn-cancel { height: 46px; border-radius: 12px; border: none; background: var(--content); color: var(--ink); font-size: 15px; font-weight: 600; }
+    .btn-danger { height: 46px; border-radius: 12px; border: none; background: var(--danger); color: #FFFFFF; font-size: 15px; font-weight: 600; }
+
+    #image-viewer {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; gap: 16px;
+    }
+    #image-viewer img { max-width: 100%; max-height: 72vh; border-radius: 14px; }
+    .viewer-actions { display: flex; gap: 12px; }
+
+    #undo-toast {
+      position: fixed; left: 50%; bottom: calc(80px + var(--safe-bottom));
+      transform: translate(-50%, 0); z-index: 50;
+      background: var(--toast); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 9999px; padding: 9px 16px;
+      display: flex; align-items: center; gap: 12px; font-size: 14px;
+      box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.2); white-space: nowrap;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    #undo-toast.toast-hidden { opacity: 0; transform: translate(-50%, 16px); pointer-events: none; }
+    .undo-btn { border: none; background: transparent; color: var(--accent); font-weight: 700; font-size: 12px; padding: 0; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="screen" class="no-scrollbar"></div>
+    <div class="bottom-fade"></div>
+
+    <!-- 一级页底部居中纯白底「新建旅行」 -->
+    <div id="list-cta-wrap">
+      <button onclick="haptic(1); openCreateTripSheet()" class="cta-new-trip press">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E86F2C" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新建旅行</span>
+      </button>
+    </div>
+
+    <!-- 二级页底部悬浮 Dock -->
+    <div id="trip-dock-wrap" class="hidden">
+      <div id="dock" class="dock-glass">
+        <div id="dock-pill" class="fluid-pill"></div>
+        <button data-tab="home" onclick="switchTab('home')" class="dock-btn press">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.6" y="4.2" width="16.8" height="4" rx="2" fill="currentColor" fill-opacity="0.16" stroke="none"/><rect x="3.6" y="10" width="16.8" height="4" rx="2" fill="currentColor" fill-opacity="0.16" stroke="none"/><rect x="3.6" y="15.8" width="10.8" height="4" rx="2" fill="currentColor" fill-opacity="0.16" stroke="none"/><path d="M4 6.2h16M4 12h16M4 17.8h10"/></svg>
+          <span>账单</span>
+        </button>
+        <button data-tab="stats" onclick="switchTab('stats')" class="dock-btn press">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="16.6" y="9" width="2.8" height="8" rx="1.2" fill="currentColor" fill-opacity="0.22" stroke="none"/><rect x="11.6" y="5" width="2.8" height="12" rx="1.2" fill="currentColor" fill-opacity="0.22" stroke="none"/><rect x="6.6" y="14" width="2.8" height="3" rx="1.2" fill="currentColor" fill-opacity="0.22" stroke="none"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+          <span>统计</span>
+        </button>
+        <button data-tab="split" onclick="switchTab('split')" class="dock-btn press">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4" fill="currentColor" fill-opacity="0.18" stroke="none"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2Z" fill="currentColor" fill-opacity="0.18" stroke="none"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span>AA</span>
+        </button>
+      </div>
+      <button onclick="haptic(1); openEntrySheet()" aria-label="记一笔" class="fab-add press">
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+
+    <div id="undo-toast" class="toast-hidden">
+      <span id="undo-text">已删除记录</span>
+      <button onclick="undoDelete()" class="undo-btn press">撤销</button>
+    </div>
+
+    <!-- 新建旅行抽屉 -->
+    <div id="create-trip-sheet" class="sheet-mask sheet-closed">
+      <div onclick="closeCreateTripSheet()" class="sheet-tap-close"></div>
+      <div class="sheet-body">
+        <div onclick="closeCreateTripSheet()" class="drag-bar"></div>
+        <div class="sheet-title" id="create-trip-title">新建旅行总账单</div>
+        <div class="sheet-sub" id="create-trip-sub">先建好行程，再往里面记每笔开销</div>
+        <div class="tpl-row" id="tpl-row">
+          <button onclick="applyTemplate('川西自驾', 4, 2, 4500, 'CNY')" class="tpl-btn press">川西 4天3晚</button>
+          <button onclick="applyTemplate('五一成都行', 3, 1, 2500, 'CNY')" class="tpl-btn press">成都 3天2晚</button>
+          <button onclick="applyTemplate('京都大阪行', 5, 2, 12000, 'JPY')" class="tpl-btn press">京都 5天4晚</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <input id="new-trip-name" type="text" placeholder="旅行名称（如：五一成都行）" oninput="draftTrip.name=this.value" class="field-input" />
+          <div class="grid-2" style="margin-bottom:0;">
+            <div class="draft-box">
+              <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">行程天数</div>
+              <div class="row-between">
+                <button onclick="stepDraft('days', -1)" class="sq-step press">−</button>
+                <span id="draft-days" class="tabular" style="font-size:12px; font-weight:600;">3天2晚</span>
+                <button onclick="stepDraft('days', 1)" class="sq-step press">+</button>
+              </div>
+            </div>
+            <div class="draft-box">
+              <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">同行人数</div>
+              <div class="row-between">
+                <button onclick="stepDraft('travelers', -1)" class="sq-step press">−</button>
+                <span id="draft-travelers" class="tabular" style="font-size:12px; font-weight:600;">2 人</span>
+                <button onclick="stepDraft('travelers', 1)" class="sq-step press">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="draft-cur-box">
+            <div class="draft-label">当地币种（这趟旅行记一笔时默认选中）</div>
+            <div id="draft-cur-chips" class="cur-chips no-scrollbar"></div>
+          </div>
+          <div class="field-input" style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:13px; color:var(--muted); flex-shrink:0;">总预算 ¥</span>
+            <input id="new-trip-budget" type="number" min="0" step="100" placeholder="选填，如 3000" oninput="draftTrip.budget=Number(this.value)||0" style="flex:1; min-width:0; border:none; background:transparent; outline:none; font-size:14px; font-weight:500;" class="tabular" />
+          </div>
+        </div>
+        <button id="create-trip-submit" onclick="confirmCreateTrip()" class="submit-full press">创建并开始记账</button>
+        <button id="delete-trip-btn" onclick="askDeleteTrip()" class="delete-trip-btn press hidden">删除这趟旅行</button>
+      </div>
+    </div>
+
+    <!-- 统一记账 / 编辑抽屉 -->
+    <div id="entry-sheet" class="sheet-mask sheet-closed">
+      <div onclick="closeEntrySheet()" class="sheet-tap-close"></div>
+      <div class="sheet-body">
+        <div onclick="closeEntrySheet()" class="drag-bar"></div>
+        <div class="row-between">
+          <span id="entry-sheet-title" style="font-size:19px; font-weight:700;">记一笔</span>
+          <select id="entry-day" onchange="entry.day=this.value" class="day-select"></select>
+        </div>
+
+        <div id="entry-cats" class="cats-grid"></div>
+
+        <div class="calc-box">
+          <div id="entry-cur-chips" class="cur-chips no-scrollbar"></div>
+          <div class="row-between" style="align-items:center; margin-top:10px;">
+            <span id="entry-unit-label" style="font-size:15px; color:var(--muted); font-weight:600;">单价</span>
+            <div class="tabular" style="display:flex; align-items:baseline; gap:4px;">
+              <span id="entry-cur-sym" style="font-size:20px; color:var(--muted);">¥</span>
+              <span id="entry-amount" class="unit-num">0</span>
+            </div>
+          </div>
+          <div id="entry-modifier" class="mod-bar"></div>
+          <div id="entry-preview" class="preview-bar tabular"></div>
+        </div>
+
+        <div class="note-row">
+          <button id="receipt-btn" onclick="onReceiptBtn()" aria-label="凭证照片" class="icon-sq-btn press">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>
+          </button>
+          <input id="entry-note" type="text" placeholder="添加备注（选填，如：青旅标间 / 高铁）" oninput="entry.note=this.value" class="field-input" style="height:46px; font-size:15px;" />
+          <button id="delete-entry-btn" onclick="deleteFromSheet()" aria-label="删除" class="icon-sq-btn del-icon-btn hidden press">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+        <div id="note-quick-chips" class="quick-notes no-scrollbar"></div>
+
+        <div class="keypad tabular">
+          <button onclick="pressKey('7')" class="key press">7</button>
+          <button onclick="pressKey('8')" class="key press">8</button>
+          <button onclick="pressKey('9')" class="key press">9</button>
+          <button onclick="pressKey('del')" aria-label="退格" class="key key-fn press" style="display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6"/><path d="m12 9 6 6"/></svg></button>
+          <button onclick="pressKey('4')" class="key press">4</button>
+          <button onclick="pressKey('5')" class="key press">5</button>
+          <button onclick="pressKey('6')" class="key press">6</button>
+          <button onclick="pressKey('clear')" class="key key-fn press">清零</button>
+          <button onclick="pressKey('1')" class="key press">1</button>
+          <button onclick="pressKey('2')" class="key press">2</button>
+          <button onclick="pressKey('3')" class="key press">3</button>
+          <button id="save-entry-btn" onclick="saveEntry()" class="key-save press">保存</button>
+          <button onclick="pressKey('.')" class="key press">.</button>
+          <button onclick="pressKey('0')" class="key press" style="grid-column: span 2;">0</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置：备份 / 导出 / 多币种汇率 -->
+    <div id="settings-sheet" class="sheet-mask sheet-closed">
+      <div onclick="closeSettings()" class="sheet-tap-close"></div>
+      <div class="sheet-body">
+        <div onclick="closeSettings()" class="drag-bar"></div>
+        <div class="sheet-title">数据与汇率设置</div>
+        <div class="sheet-sub" id="storage-badge">本地存储：SQLite 数据库</div>
+
+        <div class="setting-group">
+          <button onclick="exportJsonBackup()" class="setting-row setting-btn press">
+            <span>导出 JSON 完整备份</span>
+            <span class="setting-hint">含图片与汇率</span>
+          </button>
+          <button onclick="importJsonBackup()" class="setting-row setting-btn press">
+            <span>导入备份（JSON / CSV）</span>
+            <span class="setting-hint">恢复或导入账单</span>
+          </button>
+          <button onclick="exportCsvTable()" class="setting-row setting-btn press">
+            <span>导出 CSV 账单表格</span>
+            <span class="setting-hint">Excel 直接打开</span>
+          </button>
+        </div>
+
+        <div class="setting-group">
+          <button onclick="shareJsonBackup()" class="setting-row setting-btn press">
+            <span>分享 JSON 备份</span>
+            <span class="setting-hint">发微信 / 网盘</span>
+          </button>
+          <button onclick="shareCsvTable()" class="setting-row setting-btn press">
+            <span>分享 CSV 账单</span>
+            <span class="setting-hint">发给同行 / 报销</span>
+          </button>
+        </div>
+
+        <div class="rate-head">
+          <div>
+            <div style="font-size:17px; font-weight:700;">实时汇率</div>
+            <div id="rate-status" style="font-size:13px; color:var(--muted); margin-top:3px; line-height:1.45;">未联网更新，点右侧按钮获取</div>
+          </div>
+          <button id="rate-refresh-btn" onclick="refreshRates()" class="rate-refresh press">更新汇率</button>
+        </div>
+        <div style="font-size:13px; color:var(--muted); margin:14px 2px 6px;">1 外币 = ? 人民币（联网更新后可手动微调）</div>
+        <div id="rates-list" class="setting-group" style="margin-top:0;"></div>
+      </div>
+    </div>
+
+    <!-- 删除二次确认弹窗 -->
+    <div id="delete-confirm" class="confirm-mask confirm-hidden">
+      <div class="confirm-box">
+        <div style="font-size:16px; font-weight:700; margin-bottom:6px;">确定删除这笔账单？</div>
+        <div id="confirm-detail" class="tabular" style="font-size:12px; color:var(--muted);"></div>
+        <div class="confirm-actions">
+          <button onclick="closeDeleteConfirm()" class="btn-cancel press">取消</button>
+          <button onclick="confirmDeleteFromSheet()" class="btn-danger press">确认删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 删除整趟旅行二次确认 -->
+    <div id="delete-trip-confirm" class="confirm-mask confirm-hidden">
+      <div class="confirm-box">
+        <div style="font-size:16px; font-weight:700; margin-bottom:6px;">确定删除这趟旅行？</div>
+        <div id="delete-trip-detail" style="font-size:13px; color:var(--muted); line-height:1.5;"></div>
+        <div class="confirm-actions">
+          <button onclick="closeDeleteTripConfirm()" class="btn-cancel press">取消</button>
+          <button onclick="confirmDeleteTrip()" class="btn-danger press">删除旅行</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 凭证大图预览 -->
+    <div id="image-viewer" class="hidden" onclick="closeImageViewer()">
+      <img id="viewer-img" src="" alt="凭证预览" onclick="event.stopPropagation()" />
+      <div class="viewer-actions" onclick="event.stopPropagation()">
+        <button onclick="removeReceipt()" class="btn-danger press" style="padding:0 18px;">移除图片</button>
+        <button onclick="closeImageViewer()" class="btn-cancel press" style="padding:0 18px;">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'qinglv_trip_ledger_v1';
+    const RATES_KEY = 'qinglv_rates_v1';
+    const RATES_META_KEY = 'qinglv_rates_meta_v1';
+    const RATES_TTL_MS = 12 * 60 * 60 * 1000;
+    const hasNative = () => typeof window.QingLvNative !== 'undefined' && window.QingLvNative !== null;
+    /* 深色模式：原生用 isDarkMode() 桥，浏览器跟随系统 prefers-color-scheme */
+    const darkQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function applyTheme() {
+      let dark = false;
+      if (hasNative() && typeof window.QingLvNative.isDarkMode === 'function') {
+        try { dark = !!window.QingLvNative.isDarkMode(); } catch (e) {}
+      } else if (darkQuery) {
+        dark = darkQuery.matches;
+      }
+      document.documentElement.classList.toggle('theme-dark', dark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#121214' : '#F6F6F7');
+    }
+    if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
+
+    function haptic(type) {
+      try { if (hasNative()) window.QingLvNative.haptic(type || 0); } catch (e) {}
+    }
+
+    function dbRead(key) {
+      try {
+        if (hasNative()) {
+          const val = window.QingLvNative.dbGet(key);
+          if (val) return val;
+        }
+      } catch (e) {}
+      try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+    }
+
+    function dbWrite(key, value) {
+      try { if (hasNative()) window.QingLvNative.dbSet(key, value); } catch (e) {}
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+
+    /* 凭证图片：原生环境存 App 私有目录 files/receipts/，账本 JSON 只记文件名（避免 SQLite 单行超 2MB）；
+       浏览器预览没有文件系统，仍直接存 dataURL */
+    const isReceiptFile = (v) => !!v && !v.startsWith('data:') && !v.startsWith('http');
+    function storeReceipt(dataUrl) {
+      if (!dataUrl) return '';
+      if (hasNative()) {
+        try {
+          const name = window.QingLvNative.saveReceipt(dataUrl);
+          if (name) return name;
+        } catch (e) {}
+      }
+      return dataUrl;
+    }
+    function receiptSrc(v) {
+      if (!v) return '';
+      if (!isReceiptFile(v)) return v;
+      try { if (hasNative()) return window.QingLvNative.readReceipt(v) || ''; } catch (e) {}
+      return '';
+    }
+    function migrateReceipts() {
+      if (!hasNative()) return;
+      let changed = false;
+      app.trips.forEach((t) => (t.records || []).forEach((r) => {
+        if (r.receipt && r.receipt.startsWith('data:')) {
+          const name = storeReceipt(r.receipt);
+          if (isReceiptFile(name)) { r.receipt = name; changed = true; }
+        }
+      }));
+      if (changed) persist();
+    }
+    function gcReceiptFiles() {
+      if (!hasNative()) return;
+      const used = [];
+      app.trips.forEach((t) => (t.records || []).forEach((r) => { if (isReceiptFile(r.receipt)) used.push(r.receipt); }));
+      try { window.QingLvNative.gcReceipts(JSON.stringify(used)); } catch (e) {}
+    }
+
+    /* 统一双色矢量图标（Duotone：1.9px 描边 + 16%~18% 同色柔填，告别各手机 Emoji 差异） */
+    const ICONS = {
+      stay: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a2 2 0 0 1 2 2v5H2v-5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity="0.16" stroke="none"/><path d="M2 18v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5"/><path d="M2 18h20"/><path d="M6 11V8a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v3"/></svg>`,
+      transit: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3" fill="currentColor" fill-opacity="0.16" stroke="none"/><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4M9 14h.01M15 14h.01"/></svg>`,
+      food: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0Z" fill="currentColor" fill-opacity="0.18" stroke="none"/><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M7 19h10M9 7V5M12 7V4M15 7V5"/></svg>`,
+      ticket: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14a2 2 0 0 0 2 2 2 2 0 0 0 0 6 2 2 0 0 0-2 2H5a2 2 0 0 0-2-2 2 2 0 0 0 0-6 2 2 0 0 0 2-2Z" fill="currentColor" fill-opacity="0.16" stroke="none"/><path d="M3 9a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2 2 2 0 0 0 0 6 2 2 0 0 0-2 2H5a2 2 0 0 0-2-2 2 2 0 0 0 0-6Z"/><path d="M13 7v10"/></svg>`,
+      shop: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13H4.5L6 7Z" fill="currentColor" fill-opacity="0.16" stroke="none"/><path d="M6 7h12l1.5 13H4.5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>`,
+      other: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14" stroke="none"/><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg>`,
+      luggage: `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="13" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="none"/><rect x="6" y="7" width="12" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M10 11v5M14 11v5M8 20v1M16 20v1"/></svg>`,
+      clip: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`,
+      sliders: `<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.7" fill="currentColor" fill-opacity="0.16" stroke="none"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2.7" fill="currentColor" fill-opacity="0.16" stroke="none"/><circle cx="10" cy="17" r="2"/></svg>`,
+      cam: `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2" fill="currentColor" fill-opacity="0.14" stroke="none"/><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5" fill="currentColor" stroke="none"/><path d="M16.5 10.5 21 15v1a1 1 0 0 1-1 1h-8.5Z" fill="currentColor" fill-opacity="0.22" stroke="none"/><path d="m21 15-4.5-4.5L9 18"/></svg>`,
+    };
+
+    const CATS = {
+      stay:    { label: '住宿', color: 'var(--c2)' },
+      transit: { label: '交通', color: 'var(--c1)' },
+      food:    { label: '餐饮', color: 'var(--c3)' },
+      ticket:  { label: '门票', color: 'var(--c4)' },
+      shop:    { label: '购物', color: 'var(--c5)' },
+      other:   { label: '其他', color: 'var(--c6)' },
+    };
+    const QUICK_NOTES = {
+      stay: ['酒店', '民宿', '青旅', '温泉'],
+      transit: ['高铁', '机票', '打车', '地铁', '租车'],
+      food: ['早餐', '午餐', '晚餐', '咖啡', '小吃'],
+      ticket: ['景区门票', '演出', '体验项目'],
+      shop: ['伴手礼', '特产', '日用品'],
+      other: ['通讯', '保险', '杂费'],
+    };
+    const CURRENCIES = {
+      CNY: { name: '人民币', sym: '¥' },
+      JPY: { name: '日元', sym: 'JP¥' },
+      THB: { name: '泰铢', sym: '฿' },
+      USD: { name: '美元', sym: '$' },
+      EUR: { name: '欧元', sym: '€' },
+      HKD: { name: '港币', sym: 'HK$' },
+      KRW: { name: '韩元', sym: '₩' },
+      MYR: { name: '林吉特', sym: 'RM' },
+      SGD: { name: '新元', sym: 'S$' },
+      GBP: { name: '英镑', sym: '£' },
+      AUD: { name: '澳元', sym: 'A$' },
+      IDR: { name: '印尼盾', sym: 'Rp' },
+      PHP: { name: '比索', sym: '₱' },
+    };
+    const DEFAULT_RATES = { CNY: 1, JPY: 0.048, THB: 0.21, USD: 7.25, EUR: 7.85, HKD: 0.93, KRW: 0.0053, MYR: 1.61, SGD: 5.14, GBP: 8.53, AUD: 4.35, IDR: 0.000362, PHP: 0.104 };
+
+    function loadJSON(key, fallback) {
+      try { const raw = dbRead(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+    }
+    let ratesMeta = loadJSON(RATES_META_KEY, null);
+    const rates = Object.assign({}, DEFAULT_RATES, loadJSON(RATES_KEY, {}));
+    const app = { trips: loadJSON(STORAGE_KEY, []), activeTripId: null, tab: 'home', filter: 'all' };
+
+    // 自动确保旧版 localStorage 迁移写入 SQLite
+    function persist() { dbWrite(STORAGE_KEY, JSON.stringify(app.trips)); }
+    function persistRates() { dbWrite(RATES_KEY, JSON.stringify(rates)); }
+    if (hasNative() && app.trips.length > 0 && !window.QingLvNative.dbGet(STORAGE_KEY)) persist();
+
+    /* 实时汇率：Frankfurter（欧洲央行参考汇率，无需 key，支持 CORS），失败回退手填汇率 */
+    let ratesFetching = false;
+    function rateStatusText() {
+      if (!ratesMeta || !ratesMeta.at) return '未联网更新，点右侧按钮获取实时汇率';
+      const d = new Date(ratesMeta.at);
+      const pad = (n) => String(n).padStart(2, '0');
+      const when = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `已更新 ${when}` + (ratesMeta.date ? ` · 数据日期 ${ratesMeta.date}` : '') + ' · 来源 Frankfurter/ECB';
+    }
+    function paintRateStatus(text) {
+      const el = document.getElementById('rate-status');
+      if (el) el.textContent = text || rateStatusText();
+    }
+    function renderRatesList() {
+      document.getElementById('rates-list').innerHTML = Object.keys(CURRENCIES).filter((k) => k !== 'CNY').map((code) => `
+        <div class="setting-row">
+          <span><strong>${code}</strong> <span style="color:var(--muted); font-size:13px;">${CURRENCIES[code].name}</span></span>
+          <input type="number" step="0.000001" value="${rates[code]}" onchange="updateRate('${code}', this.value)" class="rate-input tabular" />
+        </div>`).join('');
+    }
+    async function fetchLiveRates(silent) {
+      if (ratesFetching) return false;
+      ratesFetching = true;
+      const btn = document.getElementById('rate-refresh-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '更新中…'; }
+      const symbols = Object.keys(CURRENCIES).filter((k) => k !== 'CNY').join(',');
+      const urls = [
+        `https://api.frankfurter.dev/v1/latest?base=CNY&symbols=${symbols}`,
+        `https://api.frankfurter.app/latest?from=CNY&to=${symbols}`,
+      ];
+      let data = null;
+      for (const url of urls) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 8000);
+          const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const j = await res.json();
+          if (j && j.rates && typeof j.rates === 'object') { data = j; break; }
+        } catch (e) {}
+      }
+      ratesFetching = false;
+      if (btn) { btn.disabled = false; btn.textContent = '更新汇率'; }
+      if (!data) {
+        paintRateStatus(silent ? '' : '更新失败：请检查网络后重试');
+        if (!silent) haptic(2);
+        if (!silent && hasNative()) window.QingLvNative.toast('汇率更新失败，请检查网络');
+        return false;
+      }
+      Object.keys(CURRENCIES).forEach((code) => {
+        if (code === 'CNY') return;
+        const perCny = Number(data.rates[code]);
+        if (perCny > 0) rates[code] = Math.round((1 / perCny) * 1000000) / 1000000;
+      });
+      ratesMeta = { at: Date.now(), date: data.date || '', source: 'Frankfurter/ECB' };
+      persistRates();
+      dbWrite(RATES_META_KEY, JSON.stringify(ratesMeta));
+      paintRateStatus();
+      renderRatesList();
+      if (!document.getElementById('entry-sheet').classList.contains('sheet-closed')) renderEntrySheet();
+      if (!silent) { haptic(1); if (hasNative()) window.QingLvNative.toast('汇率已更新'); }
+      return true;
+    }
+    function refreshRates() { haptic(1); fetchLiveRates(false); }
+
+    const tripCur = (t) => (t && t.currency && CURRENCIES[t.currency]) ? t.currency : 'CNY';
+    const draftTrip = { name: '', days: 3, travelers: 2, budget: 3000, currency: 'CNY' };
+    let editingTripId = null;
+    const entry = { editingId: null, cat: 'stay', currency: 'CNY', amountStr: '0', multiplier: 2, day: '行前预订', note: '', receipt: '' };
+    let undoPayload = null, undoTimer = null;
+
+    const fmt = (n) => Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const fmtRate = (v) => String(parseFloat(Number(v).toPrecision(5)));
+    const getActiveTrip = () => app.trips.find((t) => t.id === app.activeTripId) || null;
+    const toCny = (amt, cur) => Math.round(amt * (rates[cur] || 1) * 100) / 100;
+
+    /* Android 原生回调 */
+    window.__handleBack = function () {
+      if (!document.getElementById('image-viewer').classList.contains('hidden')) { closeImageViewer(); return true; }
+      if (!document.getElementById('delete-confirm').classList.contains('confirm-hidden')) { closeDeleteConfirm(); return true; }
+      if (!document.getElementById('delete-trip-confirm').classList.contains('confirm-hidden')) { closeDeleteTripConfirm(); return true; }
+      if (!document.getElementById('settings-sheet').classList.contains('sheet-closed')) { closeSettings(); return true; }
+      if (!document.getElementById('entry-sheet').classList.contains('sheet-closed')) { closeEntrySheet(); return true; }
+      if (!document.getElementById('create-trip-sheet').classList.contains('sheet-closed')) { closeCreateTripSheet(); return true; }
+      if (app.activeTripId !== null) { backToList(); return true; }
+      return false;
+    };
+
+    window.__onImagePicked = function (dataUrl) {
+      if (!dataUrl) return;
+      entry.receipt = storeReceipt(dataUrl);
+      renderReceiptBtn();
+      haptic(1);
+    };
+
+    window.__onImportJson = function (b64) {
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const text = new TextDecoder('utf-8').decode(bytes);
+        const trimmed = text.replace(/^\uFEFF/, '').trim();
+        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) { importCsvText(trimmed); return; }
+        const parsed = JSON.parse(text);
+        const importedTrips = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.trips) ? parsed.trips : null);
+        if (!importedTrips) throw new Error('格式不匹配');
+        // 备份里的凭证是 dataURL：导入时落地成私有目录文件，记录里只留文件名
+        importedTrips.forEach((t) => (t.records || []).forEach((r) => {
+          if (r.receipt && r.receipt.startsWith('data:')) r.receipt = storeReceipt(r.receipt);
+        }));
+        app.trips = importedTrips;
+        if (parsed.rates && typeof parsed.rates === 'object') {
+          Object.assign(rates, parsed.rates);
+          persistRates();
+        }
+        persist();
+        gcReceiptFiles();
+        closeSettings();
+        app.activeTripId = null;
+        render();
+        if (hasNative()) window.QingLvNative.toast(`已恢复 ${app.trips.length} 趟旅行`);
+      } catch (e) {
+        if (hasNative()) window.QingLvNative.toast('导入失败：文件格式无效');
+      }
+    };
+
+    function paintDock() {
+      const box = document.getElementById('dock');
+      const pill = document.getElementById('dock-pill');
+      if (!box || !pill) return;
+      let activeEl = null;
+      box.querySelectorAll('[data-tab]').forEach((b) => {
+        const act = b.getAttribute('data-tab') === app.tab;
+        b.classList.toggle('active', act);
+        if (act) activeEl = b;
+      });
+      if (activeEl) {
+        pill.style.width = activeEl.offsetWidth + 'px';
+        pill.style.transform = `translateX(${activeEl.offsetLeft - 4}px)`;
+      }
+    }
+
+    function showToast(text, payload) {
+      undoPayload = payload;
+      document.getElementById('undo-text').textContent = text;
+      document.getElementById('undo-toast').classList.remove('toast-hidden');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(hideToast, 4000);
+    }
+    function hideToast() { document.getElementById('undo-toast').classList.add('toast-hidden'); clearTimeout(undoTimer); }
+    function undoDelete() {
+      if (!undoPayload) return;
+      haptic(1);
+      const trip = app.trips.find((t) => t.id === undoPayload.tripId);
+      if (trip) { trip.records.splice(undoPayload.index, 0, undoPayload.record); persist(); render(); }
+      undoPayload = null;
+      hideToast();
+    }
+
+    /* 一级页：我的旅行 */
+    function renderTripList() {
+      document.getElementById('trip-dock-wrap').classList.add('hidden');
+      document.getElementById('list-cta-wrap').classList.remove('hidden');
+      const s = document.getElementById('screen');
+      const header = `
+        <div class="list-head">
+          <div>
+            <h1 class="page-title">我的旅行</h1>
+            <div class="page-sub">${app.trips.length === 0 ? '每趟旅行是一笔独立总账单' : `共 ${app.trips.length} 笔总账单 · SQLite 已保存`}</div>
+          </div>
+          <button onclick="openSettings()" aria-label="设置与备份" class="icon-action-btn press">${ICONS.sliders}</button>
+        </div>`;
+
+      if (app.trips.length === 0) {
+        s.innerHTML = header + `
+          <div class="empty-wrap soft-rise">
+            <div class="empty-icon">${ICONS.luggage}</div>
+            <div class="empty-title">还没有旅行账单</div>
+            <div class="empty-desc">点下方居中按钮创建第一趟旅行，再记录往返交通、多晚住宿与凭证照片。</div>
+          </div>`;
+      } else {
+        s.innerHTML = header + app.trips.map((t) => {
+          const total = t.records.reduce((sum, r) => sum + r.totalAmount, 0);
+          const pct = t.budget > 0 ? Math.min(100, Math.round((total / t.budget) * 100)) : 0;
+          return `
+            <div onclick="haptic(0); enterTrip(${t.id})" class="surface-card trip-card press soft-rise">
+              <div class="row-between" style="align-items:flex-start;">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.name}</div>
+                  <div class="tabular" style="font-size:12px; color:var(--muted); margin-top:3px;">${t.days}天${Math.max(0, t.days - 1)}晚 · ${t.travelers}人 · ${t.records.length}笔记录${tripCur(t) !== 'CNY' ? ` · 当地 ${tripCur(t)}` : ''}</div>
+                </div>
+                <div style="text-align:right; flex-shrink:0;">
+                  <div class="tabular" style="font-size:16px; font-weight:700;">¥${fmt(total)}</div>
+                  ${t.budget > 0 ? `<div class="tabular" style="font-size:12px; color:var(--muted);">预算 ¥${fmt(t.budget)}</div>` : ''}
+                </div>
+              </div>
+              ${t.budget > 0 ? `<div class="progress-track" style="margin:10px 0 0;"><div class="progress-fill" style="width:${pct}%; background:${total > t.budget ? 'var(--danger)' : pct >= 85 ? 'var(--accent)' : 'var(--primary)'};"></div></div>` : ''}
+            </div>`;
+        }).join('');
+      }
+    }
+
+    /* 二级页：单趟旅行详情 */
+    function renderTripDetail(t) {
+      document.getElementById('list-cta-wrap').classList.add('hidden');
+      document.getElementById('trip-dock-wrap').classList.remove('hidden');
+      const s = document.getElementById('screen');
+      const total = t.records.reduce((sum, r) => sum + r.totalAmount, 0);
+      const stayTotal = t.records.filter((r) => r.category === 'stay').reduce((sum, r) => sum + r.totalAmount, 0);
+      const stayNights = t.records.filter((r) => r.category === 'stay').reduce((sum, r) => sum + (r.multiplier || 1), 0);
+      const transitTotal = t.records.filter((r) => r.category === 'transit').reduce((sum, r) => sum + r.totalAmount, 0);
+      const remain = t.budget - total;
+      const pct = t.budget > 0 ? Math.min(100, Math.round((total / t.budget) * 100)) : 0;
+      const barColor = t.budget > 0 && remain < 0 ? 'var(--danger)' : pct >= 85 ? 'var(--accent)' : 'var(--primary)';
+
+      const head = `
+        <div class="top-bar">
+          <button onclick="haptic(0); backToList()" class="back-btn press">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+            <span>全部旅行</span>
+          </button>
+          <div style="display:flex; align-items:center; gap:2px;">
+            <span class="tabular" style="font-size:12px; color:var(--muted);">${t.days}天${Math.max(0, t.days - 1)}晚 · ${t.travelers}人</span>
+            <button onclick="haptic(0); openEditTripSheet()" class="back-btn press" style="margin-left:0; padding:0 8px; gap:4px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>编辑</span>
+            </button>
+          </div>
+        </div>`;
+
+      if (app.tab === 'home') {
+        const list = t.records.filter((r) => app.filter === 'all' || r.category === app.filter);
+        const groups = {};
+        list.forEach((r) => { (groups[r.day] ||= []).push(r); });
+
+        s.innerHTML = head + `
+          <div class="surface-card summary-card soft-rise">
+            <div class="row-between" style="align-items:flex-end;">
+              <div>
+                <div style="font-size:12px; color:var(--muted);">${t.name} · 总支出</div>
+                <div class="big-amount tabular">¥ ${fmt(total)}</div>
+              </div>
+              ${t.budget > 0 ? `<div style="text-align:right; font-size:12px;"><div style="color:var(--muted);">${remain < 0 ? '超支' : '剩余'}</div><div class="tabular" style="font-weight:600; color:${remain < 0 ? 'var(--danger)' : 'var(--success)'};">¥ ${fmt(Math.abs(remain))}</div></div>` : ''}
+            </div>
+            ${t.budget > 0 ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%; background:${barColor};"></div></div>` : `<div style="height:10px;"></div>`}
+            <div class="summary-meta tabular">
+              <span>交通 ¥${fmt(transitTotal)}</span>
+              <span>住宿 ¥${fmt(stayTotal)}</span>
+              <span>人均 ¥${fmt(total / t.travelers)}</span>
+            </div>
+          </div>
+
+          ${t.records.length === 0 ? `
+            <div class="surface-card soft-rise" style="padding:28px 18px; text-align:center;">
+              <div style="display:inline-flex; padding:12px; border-radius:16px; background:var(--content); color:var(--primary); margin-bottom:12px;">${ICONS.stay}</div>
+              <div style="font-size:14px; font-weight:600; margin-bottom:6px;">总账单已建好</div>
+              <div style="font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:16px;">支持住宿「×几晚」、交通「往返×2」、外币换算和凭证拍照。</div>
+              <button onclick="haptic(1); openEntrySheet('stay')" style="height:40px; padding:0 24px; border-radius:9999px; border:none; background:var(--accent); color:#FFFFFF; font-size:13px; font-weight:600;" class="press">+ 记第一笔</button>
+            </div>
+          ` : `
+            <div class="filter-row no-scrollbar">
+              ${[['all','全部'],['stay','住宿'],['transit','交通'],['food','餐饮'],['ticket','门票'],['shop','购物']].map(([k,lbl]) =>
+                `<button onclick="haptic(0); app.filter='${k}'; render();" class="chip press ${app.filter === k ? 'active' : ''}">${lbl}</button>`
+              ).join('')}
+            </div>
+            ${Object.entries(groups).length === 0 ? `<div style="text-align:center; padding:28px 0; font-size:12px; color:var(--muted);">当前分类暂无记录，点右下角 + 添加</div>` : ''}
+            ${Object.entries(groups).map(([day, items]) => `
+              <div>
+                <div class="group-head"><span>${day}</span><span class="tabular">¥${fmt(items.reduce((sum, i) => sum + i.totalAmount, 0))}</span></div>
+                <div class="surface-card group-card">
+                  ${items.map((r) => {
+                    const m = CATS[r.category];
+                    const cur = r.currency || 'CNY';
+                    const parts = [m.label];
+                    if (r.category === 'stay') parts.push(`${CURRENCIES[cur].sym}${fmt(r.unitPrice)} × ${r.multiplier}晚`);
+                    else if (r.category === 'transit') parts.push(r.unitLabel === '往返' ? `${CURRENCIES[cur].sym}${fmt(r.unitPrice)} × 往返` : '单程');
+                    else if (r.multiplier > 1) parts.push(`${CURRENCIES[cur].sym}${fmt(r.unitPrice)} × ${r.multiplier}份`);
+                    else if (cur !== 'CNY') parts.push(`${CURRENCIES[cur].sym}${fmt(r.unitPrice)}`);
+                    return `
+                      <div onclick="haptic(0); openEditSheet(${r.id})" class="rec-row press">
+                        <div class="rec-icon">${ICONS[r.category]}</div>
+                        <div class="rec-info">
+                          <div class="rec-title-row">
+                            <span class="rec-title">${r.note || m.label}</span>
+                            ${r.receipt ? `<span class="clip-badge">${ICONS.clip}</span>` : ''}
+                          </div>
+                          <div class="rec-sub tabular">${parts.join(' · ')}</div>
+                        </div>
+                        <div class="rec-amount-col tabular">
+                          <div class="rec-amount">${CURRENCIES[cur].sym}${fmt((r.unitPrice || 0) * (r.multiplier || 1))}</div>
+                          ${cur !== 'CNY' ? `<div class="rec-cny">约合人民币 ¥${fmt(r.totalAmount)}</div>` : ''}
+                        </div>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted); opacity:0.5; flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>`).join('')}
+          `}`;
+      } else if (app.tab === 'stats') {
+        const byCat = {};
+        t.records.forEach((r) => { byCat[r.category] = (byCat[r.category] || 0) + r.totalAmount; });
+        const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+        const c = 2 * Math.PI * 42;
+        let offset = 0;
+        const segs = sorted.map(([k, v]) => {
+          const d = total > 0 ? (v / total) * c : 0;
+          const el = `<circle cx="60" cy="60" r="42" fill="none" stroke="${CATS[k].color}" stroke-width="13" stroke-dasharray="${d} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)"></circle>`;
+          offset += d;
+          return el;
+        }).join('');
+
+        s.innerHTML = head + `
+          <h2 style="font-size:16px; font-weight:700; margin:0 0 12px 2px;">${t.name} · 支出统计</h2>
+          <div class="grid-2">
+            <div class="surface-card mini-stat"><div style="font-size:12px; color:var(--muted);">住宿 (${stayNights}晚)</div><div class="val tabular">¥${fmt(stayTotal)}</div></div>
+            <div class="surface-card mini-stat"><div style="font-size:12px; color:var(--muted);">往返与交通</div><div class="val tabular">¥${fmt(transitTotal)}</div></div>
+          </div>
+          <div class="surface-card donut-card">
+            <svg viewBox="0 0 120 120" style="width:112px; height:112px; flex-shrink:0;">
+              <circle cx="60" cy="60" r="42" fill="none" stroke="var(--content)" stroke-width="13"></circle>
+              ${segs}
+              <text x="60" y="56" text-anchor="middle" style="fill:var(--muted)" font-size="12">总计</text>
+              <text x="60" y="72" text-anchor="middle" style="fill:var(--ink)" font-size="12" font-weight="700">¥${fmt(total)}</text>
+            </svg>
+            <div style="flex:1; min-width:0;">
+              ${sorted.length === 0 ? `<div style="font-size:12px; color:var(--muted);">暂无数据</div>` : ''}
+              ${sorted.map(([k, v]) => `<div class="legend-item"><span><i class="dot" style="background:${CATS[k].color};"></i>${CATS[k].label}</span><span class="tabular" style="font-weight:600;">${total ? Math.round((v / total) * 100) : 0}%</span></div>`).join('')}
+            </div>
+          </div>`;
+      } else {
+        const per = total / t.travelers;
+        s.innerHTML = head + `
+          <h2 style="font-size:16px; font-weight:700; margin:0 0 12px 2px;">同行 AA 分摊</h2>
+          <div class="surface-card aa-card">
+            <div style="font-size:12px; color:var(--muted);">人均总花费</div>
+            <div class="tabular" style="font-size:36px; font-weight:700; margin-top:4px;">¥ ${fmt(Math.round(per * 100) / 100)}</div>
+            <div class="stepper-pill">
+              <button onclick="changeTripTravelers(-1)" class="step-btn press">−</button>
+              <span class="tabular" style="font-size:13px; font-weight:600; min-width:60px;">${t.travelers} 人同行</span>
+              <button onclick="changeTripTravelers(1)" class="step-btn press">+</button>
+            </div>
+          </div>
+          <div class="surface-card" style="padding:14px 16px; font-size:13px;">
+            <div class="row-between" style="padding-bottom:10px; border-bottom:1px solid var(--border);"><span style="color:var(--muted);">人均交通</span><span class="tabular" style="font-weight:600;">¥${fmt(Math.round((transitTotal / t.travelers) * 100) / 100)}</span></div>
+            <div class="row-between" style="padding-top:10px;"><span style="color:var(--muted);">人均住宿 (${stayNights}晚)</span><span class="tabular" style="font-weight:600;">¥${fmt(Math.round((stayTotal / t.travelers) * 100) / 100)}</span></div>
+          </div>`;
+      }
+      requestAnimationFrame(paintDock);
+    }
+
+    function render() { const a = getActiveTrip(); if (!a) renderTripList(); else renderTripDetail(a); }
+    function enterTrip(id) { app.activeTripId = id; app.tab = 'home'; app.filter = 'all'; render(); }
+    function backToList() { app.activeTripId = null; render(); }
+    function switchTab(tab) { haptic(0); app.tab = tab; render(); }
+    function changeTripTravelers(delta) {
+      haptic(0);
+      const t = getActiveTrip();
+      if (!t) return;
+      t.travelers = Math.max(1, Math.min(12, t.travelers + delta));
+      persist(); render();
+    }
+
+    /* 设置：备份 / 导出 / 汇率 */
+    function openSettings() {
+      haptic(0);
+      document.getElementById('storage-badge').textContent = hasNative() ? '本地存储：Android 原生 SQLite 数据库' : '本地存储：浏览器缓存';
+      renderRatesList();
+      paintRateStatus();
+      document.getElementById('settings-sheet').classList.remove('sheet-closed');
+    }
+    function closeSettings() { document.getElementById('settings-sheet').classList.add('sheet-closed'); }
+    function updateRate(code, val) {
+      const n = parseFloat(val);
+      if (n > 0) { rates[code] = n; persistRates(); }
+    }
+    function buildBackupJson() {
+      // 备份文件必须自包含：把文件型凭证读回 dataURL 再写进 JSON，换手机也能恢复
+      const backupTrips = app.trips.map((t) => Object.assign({}, t, {
+        records: (t.records || []).map((r) => (r.receipt ? Object.assign({}, r, { receipt: receiptSrc(r.receipt) }) : r)),
+      }));
+      return JSON.stringify({ version: '2.4.0', exportedAt: new Date().toISOString(), rates, trips: backupTrips }, null, 2);
+    }
+    function buildCsv() {
+      const rows = [['行程','行程天数','同行人数','日程','分类','备注','币种','单价','倍数','单位','折合人民币']];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      app.trips.forEach((t) => {
+        (t.records || []).forEach((r) => {
+          rows.push([t.name, t.days, t.travelers, r.day, CATS[r.category] ? CATS[r.category].label : '其他', r.note, r.currency || 'CNY', r.unitPrice, r.multiplier, r.unitLabel || '', r.totalAmount].map(esc).join(','));
+        });
+      });
+      return rows.join('\n');
+    }
+    function exportJsonBackup() {
+      haptic(1);
+      if (hasNative()) window.QingLvNative.exportFile('轻旅备份.json', 'application/json', buildBackupJson());
+      else alert('请在安卓 App 内使用原生导出');
+    }
+    function shareJsonBackup() {
+      haptic(1);
+      if (hasNative() && typeof window.QingLvNative.shareFile === 'function') window.QingLvNative.shareFile('轻旅备份.json', 'application/json', buildBackupJson());
+      else alert('请在安卓 App 内使用原生分享');
+    }
+    function importJsonBackup() {
+      haptic(1);
+      if (hasNative()) window.QingLvNative.importJson();
+      else alert('请在安卓 App 内使用原生导入');
+    }
+    function exportCsvTable() {
+      haptic(1);
+      if (hasNative()) window.QingLvNative.exportFile('轻旅账单明细.csv', 'text/csv', buildCsv());
+      else alert('请在安卓 App 内使用原生导出');
+    }
+    function shareCsvTable() {
+      haptic(1);
+      if (hasNative() && typeof window.QingLvNative.shareFile === 'function') window.QingLvNative.shareFile('轻旅账单明细.csv', 'text/csv', buildCsv());
+      else alert('请在安卓 App 内使用原生分享');
+    }
+    function parseCsvText(text) {
+      const rows = [];
+      let row = [], field = '', inQ = false;
+      const src = text.replace(/^\uFEFF/, '');
+      for (let i = 0; i < src.length; i++) {
+        const ch = src[i];
+        if (inQ) {
+          if (ch === '"') { if (src[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+          else field += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === ',') { row.push(field); field = ''; }
+        else if (ch === '\n') { row.push(field); field = ''; if (row.some((c) => c.trim() !== '')) rows.push(row); row = []; }
+        else if (ch !== '\r') field += ch;
+      }
+      if (field !== '' || row.length) { row.push(field); if (row.some((c) => c.trim() !== '')) rows.push(row); }
+      return rows;
+    }
+    function importCsvText(text) {
+      const rows = parseCsvText(text);
+      if (rows.length < 2) throw new Error('CSV 没有数据');
+      const header = rows[0].map((h) => h.trim());
+      const col = (name) => header.indexOf(name);
+      const need = ['行程', '分类', '备注', '币种', '单价', '倍数', '折合人民币'];
+      if (need.some((n) => col(n) === -1)) throw new Error('CSV 表头不匹配');
+      const hasMeta = col('行程天数') !== -1 && col('同行人数') !== -1;
+      const labelToCat = {};
+      Object.entries(CATS).forEach(([k, m]) => { labelToCat[m.label] = k; });
+      const byTrip = new Map();
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const name = (r[col('行程')] || '').trim() || '导入的旅行';
+        const catLabel = (r[col('分类')] || '').trim();
+        const category = labelToCat[catLabel] || 'other';
+        const rawCur = (r[col('币种')] || '').trim().toUpperCase();
+        const currency = CURRENCIES[rawCur] ? rawCur : 'CNY';
+        const unitPrice = Number(r[col('单价')]) || 0;
+        const multiplier = Math.max(1, Number(r[col('倍数')]) || 1);
+        let totalAmount = Number(r[col('折合人民币')]) || 0;
+        if (!totalAmount && unitPrice > 0) totalAmount = Math.round(unitPrice * multiplier * (rates[currency] || 1) * 100) / 100;
+        let trip = byTrip.get(name);
+        if (!trip) {
+          const days = hasMeta ? Math.max(1, Number(r[col('行程天数')]) || 1) : 1;
+          const travelers = hasMeta ? Math.max(1, Number(r[col('同行人数')]) || 1) : 1;
+          trip = { id: Date.now() + byTrip.size * 17 + 1, name, days, travelers, budget: 0, currency, records: [] };
+          byTrip.set(name, trip);
+        }
+        trip.records.push({
+          id: Date.now() + i * 131,
+          category, currency, unitPrice, multiplier,
+          unitLabel: col('单位') !== -1 ? String(r[col('单位')] || '').trim() : '',
+          totalAmount,
+          day: (r[col('日程')] || '').trim() || '行前预订',
+          note: (r[col('备注')] || '').trim() || labelToCat[catLabel] || '导入',
+          receipt: '',
+        });
+      }
+      const trips = Array.from(byTrip.values());
+      if (!trips.length) throw new Error('CSV 没有有效账单');
+      if (!hasMeta) trips.forEach((t) => {
+        const maxDay = Math.max(0, ...t.records.map((r) => { const mm = /^Day\s*(\d+)$/.exec(r.day || ''); return mm ? Number(mm[1]) : 0; }));
+        t.days = Math.max(1, maxDay);
+      });
+      app.trips = trips.concat(app.trips);
+      persist();
+      closeSettings();
+      app.activeTripId = null;
+      render();
+      const count = trips.reduce((sum, t) => sum + t.records.length, 0);
+      if (hasNative()) window.QingLvNative.toast(`已从 CSV 导入 ${count} 笔账单`);
+    }
+    /* 新建 / 编辑旅行 */
+    function scrollActiveChip(el) {
+      if (!el) return;
+      const act = el.querySelector('.cur-chip.active');
+      if (!act) return;
+      const max = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (max <= 0) return;
+      const r = act.getBoundingClientRect(), er = el.getBoundingClientRect();
+      const delta = (r.left - er.left) - (er.width - r.width) / 2;
+      el.scrollLeft = Math.max(0, Math.min(max, el.scrollLeft + delta));
+    }
+    function fillDraftCurChips() {
+      const el = document.getElementById('draft-cur-chips');
+      if (!el) return;
+      const keep = el.scrollLeft;
+      el.innerHTML = Object.keys(CURRENCIES).map((c) =>
+        `<button onclick="selectDraftCurrency('${c}')" class="cur-chip press ${draftTrip.currency === c ? 'active' : ''}">${c}<small>${CURRENCIES[c].name}</small></button>`
+      ).join('');
+      el.scrollLeft = keep;
+    }
+    function selectDraftCurrency(code) {
+      haptic(0);
+      if (!CURRENCIES[code]) return;
+      draftTrip.currency = code;
+      fillDraftCurChips();
+    }
+    function openCreateTripSheet() {
+      editingTripId = null;
+      draftTrip.name = ''; draftTrip.days = 3; draftTrip.travelers = 2; draftTrip.budget = 3000; draftTrip.currency = 'CNY';
+      syncDraftUI();
+      document.getElementById('create-trip-sheet').classList.remove('sheet-closed');
+    }
+    function openEditTripSheet() {
+      const t = getActiveTrip();
+      if (!t) return;
+      haptic(0);
+      editingTripId = t.id;
+      draftTrip.name = t.name; draftTrip.days = t.days; draftTrip.travelers = t.travelers;
+      draftTrip.budget = t.budget || 0; draftTrip.currency = tripCur(t);
+      syncDraftUI();
+      document.getElementById('create-trip-sheet').classList.remove('sheet-closed');
+    }
+    function closeCreateTripSheet() { document.getElementById('create-trip-sheet').classList.add('sheet-closed'); }
+    function applyTemplate(name, days, travelers, budget, currency) {
+      haptic(0); draftTrip.name = name; draftTrip.days = days; draftTrip.travelers = travelers; draftTrip.budget = budget; draftTrip.currency = currency || 'CNY'; syncDraftUI();
+    }
+    function stepDraft(field, delta) {
+      haptic(0);
+      if (field === 'days') draftTrip.days = Math.max(1, Math.min(30, draftTrip.days + delta));
+      if (field === 'travelers') draftTrip.travelers = Math.max(1, Math.min(12, draftTrip.travelers + delta));
+      syncDraftUI();
+    }
+    function syncDraftUI() {
+      const editing = editingTripId !== null;
+      document.getElementById('new-trip-name').value = draftTrip.name;
+      document.getElementById('new-trip-budget').value = draftTrip.budget || '';
+      document.getElementById('draft-days').textContent = `${draftTrip.days}天${Math.max(0, draftTrip.days - 1)}晚`;
+      document.getElementById('draft-travelers').textContent = `${draftTrip.travelers} 人`;
+      document.getElementById('create-trip-title').textContent = editing ? '编辑旅行信息' : '新建旅行总账单';
+      document.getElementById('create-trip-sub').textContent = editing ? '改完保存，已记的账单不受影响' : '先建好行程，再往里面记每笔开销';
+      document.getElementById('tpl-row').classList.toggle('hidden', editing);
+      document.getElementById('create-trip-submit').textContent = editing ? '保存修改' : '创建并开始记账';
+      document.getElementById('delete-trip-btn').classList.toggle('hidden', !editing);
+      fillDraftCurChips();
+      scrollActiveChip(document.getElementById('draft-cur-chips'));
+    }
+    function confirmCreateTrip() {
+      haptic(1);
+      if (editingTripId !== null) {
+        const t = app.trips.find((x) => x.id === editingTripId);
+        if (!t) { closeCreateTripSheet(); return; }
+        t.name = draftTrip.name.trim() || t.name;
+        t.days = draftTrip.days; t.travelers = draftTrip.travelers;
+        t.budget = draftTrip.budget || 0; t.currency = draftTrip.currency || 'CNY';
+        editingTripId = null;
+        persist(); closeCreateTripSheet(); render();
+        if (hasNative()) window.QingLvNative.toast('已保存修改');
+        return;
+      }
+      const name = draftTrip.name.trim() || `我的第 ${app.trips.length + 1} 趟旅行`;
+      const newTrip = { id: Date.now(), name, days: draftTrip.days, travelers: draftTrip.travelers, budget: draftTrip.budget || 0, currency: draftTrip.currency || 'CNY', records: [] };
+      app.trips.unshift(newTrip);
+      persist();
+      app.activeTripId = newTrip.id; app.tab = 'home'; app.filter = 'all';
+      closeCreateTripSheet(); render();
+    }
+    function askDeleteTrip() {
+      haptic(2);
+      if (editingTripId === null) return;
+      const t = app.trips.find((x) => x.id === editingTripId);
+      if (!t) return;
+      document.getElementById('delete-trip-detail').textContent = `「${t.name}」 · 含 ${t.records.length} 笔账单，删除后无法恢复`;
+      document.getElementById('delete-trip-confirm').classList.remove('confirm-hidden');
+    }
+    function closeDeleteTripConfirm() { document.getElementById('delete-trip-confirm').classList.add('confirm-hidden'); }
+    function confirmDeleteTrip() {
+      haptic(2);
+      if (editingTripId === null) return;
+      const t = app.trips.find((x) => x.id === editingTripId);
+      app.trips = app.trips.filter((x) => x.id !== editingTripId);
+      if (app.activeTripId === editingTripId) app.activeTripId = null;
+      editingTripId = null;
+      persist();
+      gcReceiptFiles();
+      closeDeleteTripConfirm();
+      closeCreateTripSheet();
+      render();
+      if (hasNative() && t) window.QingLvNative.toast(`已删除「${t.name}」`);
+    }
+    /* 凭证照片 */
+    function renderReceiptBtn() {
+      const btn = document.getElementById('receipt-btn');
+      const src = receiptSrc(entry.receipt);
+      btn.innerHTML = src ? `<img src="${src}" alt="凭证" />` : ICONS.cam;
+    }
+    function onReceiptBtn() {
+      haptic(0);
+      const src = receiptSrc(entry.receipt);
+      if (src) {
+        document.getElementById('viewer-img').src = src;
+        document.getElementById('image-viewer').classList.remove('hidden');
+      } else if (entry.receipt && isReceiptFile(entry.receipt) && hasNative()) {
+        window.QingLvNative.toast('凭证图片文件丢失');
+      } else if (hasNative()) {
+        window.QingLvNative.pickImage();
+      }
+    }
+    function closeImageViewer() { document.getElementById('image-viewer').classList.add('hidden'); }
+    function removeReceipt() { haptic(1); entry.receipt = ''; renderReceiptBtn(); closeImageViewer(); }
+
+    /* 记账 / 编辑 */
+    function fillDayOptions(t, selectedDay) {
+      const opts = ['行前预订'];
+      for (let i = 1; i <= t.days; i++) opts.push(`Day ${i}`);
+      if (selectedDay && !opts.includes(selectedDay)) opts.push(selectedDay);
+      const el = document.getElementById('entry-day');
+      el.innerHTML = opts.map((o) => `<option value="${o}">${o}</option>`).join('');
+      el.value = selectedDay;
+    }
+    function fillCurrencyOptions() {
+      const el = document.getElementById('entry-cur-chips');
+      if (!el) return;
+      const keep = el.scrollLeft;
+      el.innerHTML = Object.keys(CURRENCIES).map((c) =>
+        `<button onclick="onCurrencyChange('${c}')" class="cur-chip press ${entry.currency === c ? 'active' : ''}">${c}<small>${CURRENCIES[c].name}</small></button>`
+      ).join('');
+      el.scrollLeft = keep;
+    }
+    function onCurrencyChange(cur) { haptic(0); entry.currency = cur; renderEntrySheet(); }
+
+    function openEntrySheet(defaultCat) {
+      const t = getActiveTrip();
+      if (!t) return;
+      entry.editingId = null;
+      const ctx = (app.filter && app.filter !== 'all' && CATS[app.filter]) ? app.filter : 'stay';
+      entry.cat = defaultCat || ctx;
+      entry.currency = tripCur(t);
+      entry.amountStr = '0';
+      entry.multiplier = entry.cat === 'stay' ? Math.max(1, Math.min(3, t.days - 1 || 1)) : entry.cat === 'transit' ? 2 : 1;
+      entry.day = '行前预订';
+      entry.note = '';
+      entry.receipt = '';
+      document.getElementById('entry-sheet-title').textContent = (app.filter !== 'all' && CATS[app.filter]) ? `记一笔 · ${CATS[entry.cat].label}` : '记一笔';
+      document.getElementById('delete-entry-btn').classList.add('hidden');
+      document.getElementById('entry-note').value = '';
+      fillDayOptions(t, entry.day);
+      fillCurrencyOptions();
+      renderReceiptBtn();
+      document.getElementById('entry-sheet').classList.remove('sheet-closed');
+      renderEntrySheet();
+      scrollActiveChip(document.getElementById('entry-cur-chips'));
+    }
+
+    function openEditSheet(recordId) {
+      const t = getActiveTrip();
+      if (!t) return;
+      const r = t.records.find((i) => i.id === recordId);
+      if (!r) return;
+      entry.editingId = r.id;
+      entry.cat = r.category;
+      entry.currency = r.currency || 'CNY';
+      entry.amountStr = String(r.unitPrice);
+      entry.multiplier = r.multiplier || 1;
+      entry.day = r.day || '行前预订';
+      entry.note = r.note || '';
+      entry.receipt = r.receipt || '';
+      document.getElementById('entry-sheet-title').textContent = '编辑账单';
+      document.getElementById('delete-entry-btn').classList.remove('hidden');
+      document.getElementById('entry-note').value = entry.note;
+      fillDayOptions(t, entry.day);
+      fillCurrencyOptions();
+      renderReceiptBtn();
+      document.getElementById('entry-sheet').classList.remove('sheet-closed');
+      renderEntrySheet();
+      scrollActiveChip(document.getElementById('entry-cur-chips'));
+    }
+
+    function closeEntrySheet() { document.getElementById('entry-sheet').classList.add('sheet-closed'); }
+    function selectEntryCat(cat) { haptic(0); entry.cat = cat; entry.multiplier = (cat === 'stay' || cat === 'transit') ? 2 : 1; renderEntrySheet(); }
+    function setEntryMult(n) { haptic(0); entry.multiplier = Math.max(1, Math.min(30, n)); renderEntrySheet(); }
+    function applyQuickNote(text) { haptic(0); entry.note = text; document.getElementById('entry-note').value = text; }
+
+    function deleteFromSheet() {
+      haptic(2);
+      const t = getActiveTrip();
+      if (!t || entry.editingId === null) return;
+      const r = t.records.find((i) => i.id === entry.editingId);
+      if (!r) return;
+      document.getElementById('confirm-detail').textContent = `「${r.note || CATS[r.category].label}」 · ¥${fmt(r.totalAmount)}`;
+      document.getElementById('delete-confirm').classList.remove('confirm-hidden');
+    }
+    function closeDeleteConfirm() { document.getElementById('delete-confirm').classList.add('confirm-hidden'); }
+    function confirmDeleteFromSheet() {
+      haptic(2);
+      const t = getActiveTrip();
+      if (!t || entry.editingId === null) return;
+      const idx = t.records.findIndex((r) => r.id === entry.editingId);
+      if (idx === -1) return;
+      const record = t.records[idx];
+      t.records.splice(idx, 1);
+      persist(); closeDeleteConfirm(); closeEntrySheet(); render();
+      showToast(`已删除「${record.note || CATS[record.category].label}」`, { tripId: t.id, record, index: idx });
+    }
+
+    function renderEntrySheet() {
+      fillCurrencyOptions();
+      document.getElementById('entry-cats').innerHTML = Object.entries(CATS).map(([k, m]) =>
+        `<button onclick="selectEntryCat('${k}')" class="cat-btn press ${entry.cat === k ? 'active' : ''}">${ICONS[k]}<span>${m.label}</span></button>`
+      ).join('');
+      const unit = parseFloat(entry.amountStr) || 0;
+      const origTotal = unit * entry.multiplier;
+      const cnyTotal = toCny(origTotal, entry.currency);
+      const sym = CURRENCIES[entry.currency].sym;
+      document.getElementById('entry-cur-sym').textContent = sym;
+      document.getElementById('entry-amount').textContent = entry.amountStr;
+
+      const saveBtn = document.getElementById('save-entry-btn');
+      saveBtn.textContent = entry.editingId !== null ? '更新' : '保存';
+      saveBtn.disabled = unit <= 0;
+
+      document.getElementById('note-quick-chips').innerHTML = (QUICK_NOTES[entry.cat] || []).map((c) =>
+        `<button onclick="applyQuickNote('${c}')" class="q-chip press">${c}</button>`
+      ).join('');
+
+      const lbl = document.getElementById('entry-unit-label');
+      const mod = document.getElementById('entry-modifier');
+      const prev = document.getElementById('entry-preview');
+      const isForeign = entry.currency !== 'CNY';
+      const cnyNote = isForeign ? `约合人民币 <strong>¥${fmt(cnyTotal)}</strong>` : `合计 <strong>¥${fmt(cnyTotal)}</strong>`;
+
+      if (entry.cat === 'stay') {
+        lbl.textContent = '每晚';
+        mod.classList.remove('hidden');
+        mod.innerHTML = `<span style="font-size:12px; color:var(--muted);">晚数</span><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">${[1,2,3,4].map((n) => `<button onclick="setEntryMult(${n})" class="mod-chip tabular press ${entry.multiplier === n ? 'active' : ''}">×${n}</button>`).join('')}<button onclick="setEntryMult(entry.multiplier-1)" class="mod-step press">−</button><span class="tabular" style="font-size:12px; font-weight:600; min-width:26px; text-align:center;">${entry.multiplier}晚</span><button onclick="setEntryMult(entry.multiplier+1)" class="mod-step press">+</button></div>`;
+        prev.innerHTML = `<span style="color:var(--muted);">${sym}${fmt(unit)} <span style="color:var(--accent); font-weight:600;">× ${entry.multiplier}晚</span></span><span>${cnyNote}</span>`;
+      } else if (entry.cat === 'transit') {
+        lbl.textContent = entry.multiplier === 2 ? '单程' : '金额';
+        mod.classList.remove('hidden');
+        mod.innerHTML = `<span style="font-size:12px; color:var(--muted);">类型</span><div style="display:flex; gap:8px;"><button onclick="setEntryMult(1)" class="mod-chip press ${entry.multiplier === 1 ? 'active' : ''}" style="padding:0 14px;">单程 ×1</button><button onclick="setEntryMult(2)" class="mod-chip press ${entry.multiplier === 2 ? 'active' : ''}" style="padding:0 14px;">往返 ×2</button></div>`;
+        prev.innerHTML = `<span style="color:var(--muted);">${entry.multiplier === 2 ? `${sym}${fmt(unit)} <span style="color:var(--accent); font-weight:600;">× 往返(2)</span>` : '单程'}</span><span>${cnyNote}</span>`;
+      } else if (entry.cat === 'food' || entry.cat === 'ticket') {
+        lbl.textContent = '单份';
+        mod.classList.remove('hidden');
+        mod.innerHTML = `<span style="font-size:12px; color:var(--muted);">份数</span><div style="display:flex; gap:6px;">${[1,2,3,4].map((n) => `<button onclick="setEntryMult(${n})" class="mod-chip tabular press ${entry.multiplier === n ? 'active' : ''}">×${n}</button>`).join('')}</div>`;
+        prev.innerHTML = `<span style="color:var(--muted);">${entry.multiplier > 1 ? `${sym}${fmt(unit)} × ${entry.multiplier}份` : (isForeign ? `${sym}${fmt(unit)}` : '1份')}</span><span>${cnyNote}</span>`;
+      } else {
+        lbl.textContent = '金额';
+        mod.classList.add('hidden');
+        prev.innerHTML = `<span style="color:var(--muted);">${isForeign ? `${sym}${fmt(unit)}` : '直接计入账单'}</span><span>${cnyNote}</span>`;
+      }
+    }
+
+    function pressKey(k) {
+      haptic(0);
+      if (k === 'clear') entry.amountStr = '0';
+      else if (k === 'del') entry.amountStr = entry.amountStr.length > 1 ? entry.amountStr.slice(0, -1) : '0';
+      else if (k === '.') { if (!entry.amountStr.includes('.')) entry.amountStr += '.'; }
+      else {
+        if (entry.amountStr.includes('.') && entry.amountStr.split('.')[1].length >= 2) return;
+        entry.amountStr = entry.amountStr === '0' ? k : (entry.amountStr.length < 8 ? entry.amountStr + k : entry.amountStr);
+      }
+      renderEntrySheet();
+    }
+
+    function saveEntry() {
+      const unit = parseFloat(entry.amountStr);
+      const t = getActiveTrip();
+      if (!t || !unit || unit <= 0) return;
+      haptic(1);
+      const mult = (entry.cat === 'shop' || entry.cat === 'other') ? 1 : entry.multiplier;
+      const unitLabel = entry.cat === 'stay' ? '晚' : entry.cat === 'transit' ? (mult === 2 ? '往返' : '单程') : (mult > 1 ? '份' : '');
+      const origTotal = unit * mult;
+      const payload = {
+        category: entry.cat,
+        currency: entry.currency,
+        unitPrice: unit,
+        multiplier: mult,
+        unitLabel,
+        totalAmount: toCny(origTotal, entry.currency),
+        day: entry.day,
+        note: entry.note.trim() || CATS[entry.cat].label,
+        receipt: entry.receipt || '',
+      };
+      if (entry.editingId !== null) {
+        const idx = t.records.findIndex((r) => r.id === entry.editingId);
+        if (idx !== -1) t.records[idx] = { id: entry.editingId, ...payload };
+      } else {
+        t.records.unshift({ id: Date.now(), ...payload });
+      }
+      if (app.filter !== 'all' && app.filter !== payload.category) app.filter = 'all';
+      persist();
+      entry.editingId = null;
+      closeEntrySheet();
+      app.tab = 'home';
+      render();
+    }
+
+    window.addEventListener('resize', () => { if (getActiveTrip()) paintDock(); });
+    // 启动：旧版内嵌 dataURL 凭证迁移到文件目录，并清理未被引用的孤儿图片
+    migrateReceipts();
+    gcReceiptFiles();
+    applyTheme();
+    render();
+    if (!ratesMeta || !ratesMeta.at || Date.now() - ratesMeta.at > RATES_TTL_MS) fetchLiveRates(true);
+  </script>
+</body>
+</html>
